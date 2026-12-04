@@ -1,49 +1,58 @@
-# Real-Time Azure Data Lakehouse & Analytics Platform
+# Azure Real-Time Data Lakehouse
 
-> Independent portfolio project · Data Engineering / Azure
+A local event consolidation core with an optional, working Azure Blob Storage landing-zone writer.
 
-An event consolidation pipeline that retains the latest version of each event and reports rejected records.
+## Implemented
 
-## What is implemented
+- Validate event IDs and ISO-8601 timestamps.
+- Retain the latest version for each event ID.
+- Produce UTC-day aggregation summaries.
+- Write validated JSONL objects to Azure Blob Storage under date-based partitions.
+- Use Azure DefaultAzureCredential and the Azure Blob SDK.
+- Unit-test the storage adapter using a mocked service client.
+- Expose the local event-analysis core through FastAPI.
 
-`src/azure_real_time_data_lakehouse/core.py` contains the domain logic. The public functions are `validate_records` and `analyze`; their inputs are ordinary Python records so the logic can be tested without cloud credentials.
+This repository does not claim that Event Hubs, ADLS Gen2, Databricks, Data Factory, Synapse, or Cosmos DB resources have been deployed. Azure Blob publishing is implemented; live execution requires an Azure account, storage account URL, and appropriate identity permissions.
 
-The local core models deduplication and latest-record selection. ADLS, Event Hubs, Databricks, and orchestration resources are deployment adapters.
-
-## Technology
-
-Azure Event Hubs Databricks PySpark Data Factory ADLS Synapse Cosmos DB Docker GitHub Actions dbt Parquet Tableau
-
-## Run locally
-
-Python 3.10 or newer is required. From this directory:
+## Setup
 
 ```bash
 python -m venv .venv
-# macOS / Linux
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-python -m pytest -q
+python -m pip install -e ".[dev,azure]"
+pytest -q
 ```
 
-If you want to run the HTTP service, start it with the module shown in `pyproject.toml` and the package API file. The interactive API schema is available at `/docs` when the service is running.
+Set AZURE_STORAGE_ACCOUNT_URL to https://YOUR_ACCOUNT.blob.core.windows.net and configure Azure credentials using az login or a managed identity.
 
-## Repository layout
+## Upload validated events
 
-- `src/` — application and domain code
-- `tests/` — deterministic tests using local inputs
-- `data/` or `examples/` — small example inputs where included
-- `docs/` — design, operations, and security notes
-- `.github/workflows/` — automated checks
+```python
+from azure_real_time_data_lakehouse.storage import write_events_to_blob
 
-## Design notes
+result = write_events_to_blob(
+    records=[
+        {"event_id": "e-1", "event_time": "2026-12-01T10:00:00Z"}
+    ],
+    container_name="events",
+    prefix="raw/events",
+)
+print(result)
+```
 
-The domain logic is kept separate from cloud services and external providers. That makes the rules testable locally and leaves credentials, deployment topology, and managed-service choices in the infrastructure layer. Example records are synthetic. No production deployment, customer data, benchmark result, or cloud execution is claimed here.
+The writer creates event_date=YYYY-MM-DD/ paths and deterministic content-hash object names. It uses overwrite semantics for repeatable writes of identical batches.
 
-## Next engineering steps
+## Run the API
 
-The next step is to connect the relevant managed service, add an integration test against that service, and record the runtime configuration used. Those steps should be completed before describing the project as deployed.
+```bash
+uvicorn azure_real_time_data_lakehouse.api:app --reload
+```
+
+Open http://127.0.0.1:8000/docs.
+
+## Scope
+
+This is a batch object-storage adapter, not a deployed streaming lakehouse. Configure container access, encryption, retention, schema evolution, monitoring, and downstream processing before production use.
 
 ## License
 
