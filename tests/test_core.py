@@ -29,9 +29,14 @@ def test_missing_source_is_rejected():
     ]))
 
 
-def test_duplicate_event_ids_are_rejected():
-    row = {"event_id": "e1", "event_time": "2026-01-01T00:00:00Z", "source": "api"}
-    assert any("duplicated" in error for error in core.validate_records([row, row]))
+def test_duplicate_event_versions_are_deduplicated_not_rejected():
+    rows = [
+        {"event_id": "e1", "event_time": "2026-01-01T00:00:00Z", "source": "api", "version": 1},
+        {"event_id": "e1", "event_time": "2026-01-01T01:00:00Z", "source": "api", "version": 2},
+    ]
+    result = core.analyze(rows)
+    assert result["current_records"][0]["version"] == 2
+    assert result["deduplicated_count"] == 1
 
 
 def test_empty_input():
