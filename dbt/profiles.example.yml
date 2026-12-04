@@ -1,0 +1,15 @@
+azure_lakehouse_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: synapse
+      driver: "ODBC Driver 18 for SQL Server"
+      server: "<workspace>.sql.azuresynapse.net"
+      port: 1433
+      database: "<database>"
+      schema: analytics
+      user: "<service-principal-client-id>"
+      password: "<service-principal-secret>"
+      threads: 4
+      encrypt: true
+      trust_cert: false
