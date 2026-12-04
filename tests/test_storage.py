@@ -20,7 +20,7 @@ class FakeAzure:
 def test_azure_writer_uploads_partitioned_ndjson():
     client = FakeAzure()
     result = write_events_to_blob([
-        {"event_id":"e1","event_time":"2026-12-01T10:00:00Z"}
+        {"event_id":"e1","source":"web","event_time":"2026-12-01T10:00:00Z"}
     ], "events", service_client=client)
     assert result["record_count"] == 1
     assert len(client.container.blobs) == 1
