@@ -32,7 +32,7 @@ from azure_real_time_data_lakehouse.storage import write_events_to_blob
 
 result = write_events_to_blob(
     records=[
-        {"event_id": "e-1", "event_time": "2026-12-01T10:00:00Z"}
+        {"event_id": "e-1", "source": "web", "event_time": "2026-12-01T10:00:00Z"}
     ],
     container_name="events",
     prefix="raw/events",
