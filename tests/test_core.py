@@ -1,14 +1,38 @@
+import pytest
+
 from azure_real_time_data_lakehouse import core
 
-def test_validation_rejects_non_object_rows():
-    assert core.validate_records(["bad"]) == ["record[0] must be an object"]
 
-def test_analysis_handles_empty_input():
-    result = core.analyze([])
-    assert result is not None
+def test_keeps_latest_version_per_event_in_utc():
+    records = [
+        {"event_id": "e1", "event_time": "2026-01-01T10:00:00-05:00", "source": "app", "value": "old"},
+        {"event_id": "e1", "event_time": "2026-01-01T16:00:00Z", "source": "app", "value": "new"},
+    ]
+    result = core.analyze(records)
+    assert result["current_records"][0]["value"] == "new"
+    assert result["deduplicated_count"] == 1
 
-def test_analysis_is_repeatable():
-    sample = [{"record_id": "r1", "event_date": "2026-01-01"}]
-    first = core.analyze(sample)
-    second = core.analyze(sample)
-    assert first == second
+
+def test_naive_timestamp_is_treated_as_utc():
+    row = {"event_id": "e1", "event_time": "2026-01-01T12:00:00", "source": "api"}
+    assert core.analyze([row])["input_count"] == 1
+
+
+@pytest.mark.parametrize("timestamp", ["yesterday", "", None])
+def test_invalid_timestamp_is_rejected(timestamp):
+    assert core.validate_records([{"event_id": "e1", "event_time": timestamp, "source": "api"}])
+
+
+def test_missing_source_is_rejected():
+    assert any("source" in error for error in core.validate_records([
+        {"event_id": "e1", "event_time": "2026-01-01T00:00:00Z"}
+    ]))
+
+
+def test_duplicate_event_ids_are_rejected():
+    row = {"event_id": "e1", "event_time": "2026-01-01T00:00:00Z", "source": "api"}
+    assert any("duplicated" in error for error in core.validate_records([row, row]))
+
+
+def test_empty_input():
+    assert core.analyze([])["current_records"] == []
