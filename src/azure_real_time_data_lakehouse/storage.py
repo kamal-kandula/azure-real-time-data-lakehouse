@@ -16,7 +16,7 @@ def write_events_to_blob(records: list[dict[str, Any]], container_name: str, pre
     if service_client is None:
         try:
             from azure.identity import DefaultAzureCredential
-            from azure.storage.blob import BlobServiceClient
+            from azure.storage.blob import BlobServiceClient, ContentSettings
         except ImportError as exc:
             raise RuntimeError("Azure publishing requires: pip install -e '.[azure]'") from exc
         import os
@@ -36,6 +36,6 @@ def write_events_to_blob(records: list[dict[str, Any]], container_name: str, pre
         digest = hashlib.sha256(body).hexdigest()
         name = f"{prefix.strip('/')}/event_date={day}/events-{digest[:16]}.jsonl"
         blob = container.get_blob_client(name)
-        blob.upload_blob(body, overwrite=True, blob_type="BlockBlob", content_settings={"content_type": "application/x-ndjson"})
+        blob.upload_blob(body, overwrite=True, blob_type="BlockBlob", content_settings=ContentSettings(content_type="application/x-ndjson"))
         written.append({"container": container_name, "name": name, "records": len(rows), "sha256": digest})
     return {"objects_written": written, "record_count": len(records)}
