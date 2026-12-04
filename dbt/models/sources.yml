@@ -1,0 +1,6 @@
+version: 2
+sources:
+  - name: lakehouse
+    schema: silver
+    tables:
+      - name: silver_events
