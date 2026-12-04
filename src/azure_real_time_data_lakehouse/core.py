@@ -21,7 +21,6 @@ def validate_records(records: Any) -> list[str]:
     if not isinstance(records, list):
         return ["records must be a list"]
     errors: list[str] = []
-    seen: set[str] = set()
     for index, row in enumerate(records):
         if not isinstance(row, dict):
             errors.append(f"record[{index}] must be an object")
@@ -35,10 +34,6 @@ def validate_records(records: Any) -> list[str]:
             _parse_timestamp(row.get("event_time"))
         except ValueError as exc:
             errors.append(f"record[{index}].{exc}")
-        if isinstance(event_id, str) and event_id.strip():
-            if event_id in seen:
-                errors.append(f"record[{index}].event_id is duplicated")
-            seen.add(event_id)
     return errors
 
 
